@@ -49,13 +49,12 @@ class CctvService {
   /// update (e.g. it still says DANGER at 0.00 m), which made the map show a
   /// red camera for a dry road.
   ///
-  /// These boundaries match the values used by the project's flood test
-  /// scenarios (SAFE 0.05 m, ALERT 0.20 m, DANGER 0.50 m):
-  ///   <= 0.10 m -> NORMAL
-  ///   <= 0.30 m -> ALERT
-  ///   >  0.30 m -> DANGER
-  static const double normalMaxWaterLevelM = 0.10;
-  static const double alertMaxWaterLevelM = 0.30;
+  /// Product thresholds:
+  ///   <= 0.30 m -> NORMAL
+  ///   >  0.30 m and < 0.50 m -> ALERT
+  ///   >= 0.50 m -> DANGER
+  static const double normalMaxWaterLevelM = 0.30;
+  static const double dangerMinWaterLevelM = 0.50;
 
   /// Normalizes a raw database status to `NORMAL` / `ALERT` / `DANGER`.
   static String normalizeStatus(Object? raw) {
@@ -83,7 +82,7 @@ class CctvService {
     final level = waterLevelOf(doc);
     if (level == null) return normalizeStatus(doc['status']);
     if (level <= normalMaxWaterLevelM) return 'NORMAL';
-    if (level <= alertMaxWaterLevelM) return 'ALERT';
+    if (level < dangerMinWaterLevelM) return 'ALERT';
     return 'DANGER';
   }
 
