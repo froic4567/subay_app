@@ -70,10 +70,11 @@ class _NotificationScreenState extends State<NotificationScreen> {
     if (!mounted) return;
 
     setState(() {
-      // Filter out normal/safe notifications — only keep danger and alert
+      // Filter out normal notifications — only keep effective danger and
+      // alert states derived from the current water level.
       final filtered = docs.where((doc) {
-        final rawStatus = (doc['status'] as String? ?? 'safe').toLowerCase();
-        return rawStatus == 'danger' || rawStatus == 'alert';
+        final status = CctvService.resolveStatus(doc);
+        return status == 'DANGER' || status == 'ALERT';
       }).toList();
       _notifications = filtered.asMap().entries.map((entry) {
         return _convertDocToNotification(entry.key, entry.value);
@@ -84,24 +85,21 @@ class _NotificationScreenState extends State<NotificationScreen> {
 
   /// Converts a MongoDB CCTV document into a NotificationItem.
   NotificationItem _convertDocToNotification(int index, Map<String, dynamic> doc) {
-    final rawStatus = (doc['status'] as String? ?? 'safe').toLowerCase();
-    String status;
+    final effectiveStatus = CctvService.resolveStatus(doc);
+    final status = effectiveStatus;
     String title;
-    switch (rawStatus) {
-      case 'danger':
-        status = 'DANGER';
+    switch (effectiveStatus) {
+      case 'DANGER':
         title = 'Flood DANGER';
         break;
-      case 'alert':
-        status = 'ALERT';
+      case 'ALERT':
         title = 'Flood ALERT';
         break;
       default:
-        status = 'NORMAL';
         title = 'Flood NORMAL';
     }
 
-    final floodHeight = (doc['water_level'] as num?)?.toDouble() ?? 0;
+    final floodHeight = CctvService.waterLevelOf(doc) ?? 0;
 
     final timestamp = doc['timestamp'] as String?;
     final timeAgo = _formatTimestamp(timestamp);

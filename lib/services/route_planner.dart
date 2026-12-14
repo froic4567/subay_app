@@ -2133,8 +2133,11 @@ class RoutePlanner {
       final coordinates = doc['location']['coordinates'] as List<dynamic>;
       final longitude = coordinates[0] as num;
       final latitude = coordinates[1] as num;
-      final status = (doc['status'] as String? ?? 'normal').toUpperCase();
-      final waterLevelM = (doc['water_level'] as num?)?.toDouble() ?? 0;
+      // Use the same effective status as the map/notification UI so routing
+      // can't treat a dry camera as DANGER just because the stored status
+      // field is stale.
+      final status = CctvService.resolveStatus(doc);
+      final waterLevelM = CctvService.waterLevelOf(doc) ?? 0;
       final stableId = _stableCctvId(doc, index);
 
       nodes.add(RouteNode(

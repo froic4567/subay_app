@@ -44,6 +44,49 @@ class CctvService {
     return coordinates[0] is num && coordinates[1] is num;
   }
 
+  /// Water-level band boundaries, in meters, used to derive the *visible*
+  /// flood status. The database `status` field can lag behind a water-level
+  /// update (e.g. it still says DANGER at 0.00 m), which made the map show a
+  /// red camera for a dry road.
+  ///
+  /// These boundaries match the values used by the project's flood test
+  /// scenarios (SAFE 0.05 m, ALERT 0.20 m, DANGER 0.50 m):
+  ///   <= 0.10 m -> NORMAL
+  ///   <= 0.30 m -> ALERT
+  ///   >  0.30 m -> DANGER
+  static const double normalMaxWaterLevelM = 0.10;
+  static const double alertMaxWaterLevelM = 0.30;
+
+  /// Normalizes a raw database status to `NORMAL` / `ALERT` / `DANGER`.
+  static String normalizeStatus(Object? raw) {
+    final value = raw?.toString().trim().toUpperCase() ?? '';
+    if (value == 'DANGER') return 'DANGER';
+    if (value == 'ALERT') return 'ALERT';
+    return 'NORMAL';
+  }
+
+  /// Reads `water_level` whether the backend sends a number or a string.
+  static double? waterLevelOf(Map<String, dynamic> doc) {
+    final raw = doc['water_level'];
+    if (raw is num) return raw.toDouble();
+    if (raw is String) return double.tryParse(raw.trim());
+    return null;
+  }
+
+  /// Effective flood status for display and routing.
+  ///
+  /// Water level is authoritative when present; the stored `status` is only a
+  /// fallback for documents without a usable reading. This keeps the badge,
+  /// pin color, notifications, and routing rules consistent with the number
+  /// shown in the UI.
+  static String resolveStatus(Map<String, dynamic> doc) {
+    final level = waterLevelOf(doc);
+    if (level == null) return normalizeStatus(doc['status']);
+    if (level <= normalMaxWaterLevelM) return 'NORMAL';
+    if (level <= alertMaxWaterLevelM) return 'ALERT';
+    return 'DANGER';
+  }
+
   /// Fetches all CCTV documents from the MongoDB backend.
   /// Returns documents in the same format as the database:
   /// { status, water_level, location: { type: "Point", coordinates: [lng, lat] }, timestamp }

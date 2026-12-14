@@ -1039,10 +1039,10 @@ class _RoutingScreenState extends State<RoutingScreen>
     }
   }
 
-  /// Comparable state for one CCTV document: status + water level.
+  /// Comparable state for one CCTV document: effective status + water level.
   String _cctvFingerprint(Map<String, dynamic> doc) {
-    final status = (doc['status']?.toString() ?? '').toUpperCase();
-    final level = (doc['water_level'] as num?)?.toDouble();
+    final status = CctvService.resolveStatus(doc);
+    final level = CctvService.waterLevelOf(doc);
     return '$status|${level?.toStringAsFixed(3) ?? '-'}';
   }
 
@@ -1119,10 +1119,10 @@ class _RoutingScreenState extends State<RoutingScreen>
       final coordinates = cctv['location']['coordinates'] as List<dynamic>;
       final longitude = coordinates[0] as num;
       final latitude = coordinates[1] as num;
-      final status = (cctv['status'] as String).toLowerCase();
-      final color = status == 'danger'
+      final status = CctvService.resolveStatus(cctv);
+      final color = status == 'DANGER'
           ? AppColors.danger
-          : (status == 'alert' ? AppColors.alert : AppColors.normal);
+          : (status == 'ALERT' ? AppColors.alert : AppColors.normal);
 
       markers.add(
         Marker(
@@ -1296,9 +1296,9 @@ class _RoutingScreenState extends State<RoutingScreen>
                                   points: _roadSegments[( _cctvDocs.indexOf(cctv)+1 ).toString()]!.points,
                                   strokeWidth: 5.0,
                                   color: (() {
-                                    final status = (cctv['status'] as String).toLowerCase();
-                                    if (status == 'danger') return AppColors.danger;
-                                    if (status == 'alert') return AppColors.alert;
+                                    final status = CctvService.resolveStatus(cctv);
+                                    if (status == 'DANGER') return AppColors.danger;
+                                    if (status == 'ALERT') return AppColors.alert;
                                     return AppColors.normal;
                                   })(),
                                 ),

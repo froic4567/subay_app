@@ -232,12 +232,12 @@ class _MapScreenState extends State<MapScreen> {
     final coordinates = doc['location']['coordinates'] as List<dynamic>;
     final longitude = (coordinates[0] as num).toDouble();
     final latitude = (coordinates[1] as num).toDouble();
-    final rawStatus = (doc['status'] as String? ?? 'safe').toLowerCase();
-    final status = rawStatus == 'danger'
-        ? 'DANGER'
-        : (rawStatus == 'alert' ? 'ALERT' : 'NORMAL');
+    final rawStatus = doc['status']?.toString().toLowerCase() ?? 'safe';
+    // Derive the displayed status from the water level so a stale DANGER
+    // label can't turn a dry (0.00–0.05 m) camera red.
+    final status = CctvService.resolveStatus(doc);
     // water_level from database is in meters
-    final floodHeight = (doc['water_level'] as num?)?.toDouble() ?? 0;
+    final floodHeight = CctvService.waterLevelOf(doc) ?? 0;
     final timestamp = doc['timestamp'] as String?;
     final lastUpdated = _formatTimestamp(timestamp);
 
