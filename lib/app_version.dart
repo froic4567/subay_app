@@ -5,9 +5,9 @@
 class AppVersion {
   AppVersion._();
 
-  static const String number = '1.0.7';
-  static const String build = '7';
+  static const String number = '1.0.8';
+  static const String build = '8';
 
-  /// e.g. "Version 1.0.7 (7)"
+  /// e.g. "Version 1.0.8 (8)"
   static const String label = 'Version $number ($build)';
 }
